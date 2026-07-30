@@ -1,0 +1,5 @@
+{
+  "python.defaultInterpreterPath": "/home/elicesjo/Formation/PROJET-13-/.venv/bin/python3",
+  "jupyter.kernels.filter": [],
+  "jupyter.notebookFileRoot": "${workspaceFolder}"
+}
