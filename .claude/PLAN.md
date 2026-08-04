@@ -130,4 +130,32 @@ PROJET-13-/
 
 **Contrainte de temps** : présentation la semaine prochaine (pas urgent).
 
-**Reste à faire (hors scope T7)** : rien de bloquant. Le portfolio (`elicesjo.github.io`) a du travail non commité — décision de commit/push à la charge de l'utilisateur.
+**Reste à faire (hors scope T7)** : rien de bloquant. Vérifié le 03/08 : le portfolio (`elicesjo.github.io`) est commité et poussé (`main` = `origin/main`), la note précédente sur du travail non commité était obsolète.
+
+## Ajout du 03/08 — Justification renforcée dans le notebook
+
+Ajout de deux éléments dans l'étape 6 du notebook (à la demande de l'utilisateur, pour la soutenance) :
+- une cellule markdown avec le tableau comparatif complet des 3 méthodes (avant réservé à `docs/01_veille_technologique.md`) ;
+- la justification explicite (3 raisons) du choix d'Isolation Forest plutôt que LOF, ajoutée à la cellule "Choix retenu".
+
+Objectif : rendre le notebook auto-suffisant pour la défense orale, sans devoir renvoyer vers les docs externes.
+
+**Non committé** : `notebook.ipynb` modifié en local, pas encore commité (git gère les commits, jamais Claude).
+
+## Ajout du 03/08 — Support de soutenance (PowerPoint)
+
+Format validé avec l'utilisateur : 10-15 min, diaporama PowerPoint obligatoire, jury ayant déjà accès au notebook et aux 4 documents (donc deck de synthèse/défense, pas de relecture ligne à ligne).
+
+Produit : `build_pptx.py` (racine, suit la convention PROJET-11 : boilerplate `python-pptx` de la mémoire `presentation`), génère `Elices-Diez_Josy_13_presentation_082026.pptx` (10 slides). Chiffres du deck vérifiés directement dans le notebook exécuté et `data_clean/audit_vins_final_anomalies.xlsx` (pas repris de mémoire sans recontrôle).
+
+Ajout associé : `figures/build_scatter_anomalies.py` — génère `figures/anomalies_scatter.png` (scatter price/total_sales par catégorie d'anomalie) à partir de `data_clean/audit_vins_final_anomalies.xlsx`. Conservé pour la reproductibilité du visuel (cohérent avec l'exigence de reproductibilité du projet), pas un fichier jetable.
+
+Dépendances ajoutées au projet (`pyproject.toml`/`uv.lock`) : `python-pptx`, `lxml`, `pillow` — pour la génération du support uniquement, sans impact sur les versions pinnées documentées dans `docs/04_documentation_projet.md` pour la reproductibilité de l'analyse (scikit-learn, pandas, numpy, openpyxl, matplotlib, seaborn, plotly).
+
+**Non committé** : `build_pptx.py`, `figures/`, le `.pptx` généré, `pyproject.toml`/`uv.lock` mis à jour.
+
+**Points à anticiper en Q&A** (déjà documentés, pas mis sur slide faute de place) :
+- Liste des indicateurs de qualité de la consigne : jamais localisée (cf. `.claude/CLAUDE.md`).
+- Traçabilité du prompt : reconstitué a posteriori le 30/07, validé par l'utilisateur, à présenter comme tel.
+- Paramètre `contamination` calibré sur Tukey, pas appris : limite assumée si le jury demande comment le seuil a été choisi.
+- LOF en mode `novelty=False` : pas de `predict()` réutilisable, limite de maintenabilité si le jury demande pourquoi Isolation Forest plutôt que LOF en production.
