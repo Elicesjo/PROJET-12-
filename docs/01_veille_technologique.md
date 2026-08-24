@@ -2,23 +2,21 @@
 
 ## Le point de départ
 
-Le notebook P6 détecte les prix aberrants du catalogue vins avec deux méthodes statistiques univariées : le Z-score (seuil > 3) et l'intervalle interquartile de Tukey (Q3 + 1,5 × IQR), toutes deux appliquées à la seule variable `price` (étape 4.2).
+Dans le notebook P6, je détecte les prix aberrants avec deux méthodes univariées : Z-score (seuil > 3) et intervalle interquartile de Tukey (Q3 + 1,5 × IQR), appliquées à la seule variable `price` (étape 4.2).
 
-Ces méthodes ont une limite structurelle : elles ne voient qu'une dimension à la fois.
-Un prix peut être parfaitement normal en lui-même et pourtant incohérent une fois mis en regard du volume vendu ou de la marge dégagée.
-C'est une anomalie contextuelle, et un contrôle univarié ne peut simplement pas la voir.
-La veille répond à une question concrète : une méthode multivariée détecterait-elle mieux ce qui compte pour un audit pricing, sans sacrifier la lisibilité ni la reproductibilité ?
+Le problème : elles ne regardent qu'une dimension.
+Un prix peut être normal en lui-même et pourtant incohérent avec le volume vendu ou la marge dégagée, une anomalie contextuelle qu'un contrôle univarié ne peut pas voir.
+D'où la question de cette veille : une méthode multivariée détecterait-elle mieux ce qui compte pour un audit pricing, sans perdre en lisibilité ni en reproductibilité ?
 
 ## Les options considérées
 
-Le Z-score et l'IQR restent le point de comparaison puisqu'ils sont déjà en place.
-Deux méthodes multivariées de machine learning sont retenues comme candidates : l'Isolation Forest et le Local Outlier Factor (LOF), toutes deux disponibles nativement dans scikit-learn.
+Je garde le Z-score/IQR comme point de comparaison, déjà en place, et je retiens deux candidats multivariés disponibles nativement dans scikit-learn : Isolation Forest et Local Outlier Factor (LOF).
 
-Sources consultées : la documentation officielle de scikit-learn sur la [détection d'anomalies et de nouveautés](https://scikit-learn.org/stable/modules/outlier_detection.html), pour les mécanismes et hypothèses de chaque méthode, et sa page de [comparaison empirique des algorithmes](https://scikit-learn.org/stable/auto_examples/miscellaneous/plot_anomaly_comparison.html) sur des jeux de données synthétiques à densités variables.
+Sources : la documentation officielle scikit-learn sur la [détection d'anomalies](https://scikit-learn.org/stable/modules/outlier_detection.html) pour les mécanismes de chaque méthode, et sa [comparaison empirique des algorithmes](https://scikit-learn.org/stable/auto_examples/miscellaneous/plot_anomaly_comparison.html) sur données synthétiques à densités variables.
 
 ## Comparaison
 
-Six critères guident l'arbitrage : qualité de détection, biais et robustesse, coût de calcul, reproductibilité, sécurité et conformité, maintenabilité.
+Six critères : qualité de détection, biais/robustesse, coût de calcul, reproductibilité, sécurité/conformité, maintenabilité.
 
 | Critère | Z-score / IQR | Isolation Forest | LOF |
 |---|---|---|---|
@@ -31,12 +29,8 @@ Six critères guident l'arbitrage : qualité de détection, biais et robustesse,
 
 ## Décision
 
-Le Z-score/IQR reste la référence de premier niveau : simple, transparent, déjà en place.
-L'Isolation Forest vient en complément multivarié, appliqué sur `price`, `total_sales` et `taux_marge`, pour capter ce que l'approche univariée manque.
+Je garde le Z-score/IQR comme référence de premier niveau et j'ajoute l'Isolation Forest en complément multivarié, appliqué sur `price`, `total_sales` et `taux_marge`.
 
-Trois raisons ont fait pencher la balance en faveur de l'Isolation Forest plutôt que du LOF.
-Le catalogue de vins n'a pas de raison a priori de présenter des groupes à densités très hétérogènes, l'avantage propre au LOF ne s'applique donc pas vraiment ici.
-L'Isolation Forest expose nativement une méthode `predict()` sur de nouveaux produits, un atout si le catalogue évolue.
-Son coût de calcul, quasi linéaire, reste aussi préférable si le catalogue grossit.
+Trois raisons m'ont fait préférer l'Isolation Forest au LOF : le catalogue n'a pas de groupes à densités très hétérogènes a priori, donc l'avantage propre au LOF ne joue pas vraiment ici ; l'Isolation Forest expose un `predict()` réutilisable sur de nouveaux produits, utile si le catalogue évolue ; et son coût de calcul, quasi linéaire, reste préférable si le catalogue grossit.
 
-Le LOF n'est pas écarté pour autant : il est implémenté dans le notebook (étape 6) à titre de comparaison, pour objectiver l'écart de détection plutôt que l'affirmer sans preuve.
+Je n'écarte pas le LOF pour autant : je l'implémente dans le notebook (étape 6) à titre de comparaison, pour objectiver l'écart plutôt que l'affirmer sans preuve.

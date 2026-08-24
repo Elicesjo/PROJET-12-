@@ -2,18 +2,20 @@
 
 ## Traçabilité de la démarche IA
 
-Ce projet a été mené avec Claude Code comme assistant IA, sur les étapes suivantes :
+J'ai mené ce projet avec Claude Code comme assistant IA.
 
-1. **Cadrage** : proposition de 4 axes techniques possibles (détection d'anomalies, qualité des données, visualisation, prise en main d'outil), avec recommandation argumentée sur l'axe détection d'anomalies (prolongement direct de l'étape 4.2 existante). Décision validée par l'utilisateur avant tout code.
-2. **Recherche de sources** : consultation de la documentation officielle scikit-learn (`Novelty and Outlier Detection`, `Comparing anomaly detection algorithms`) pour fonder la comparaison Isolation Forest / LOF sur des mécanismes documentés (pas d'affirmation non sourcée sur leurs différences de comportement).
-3. **Rédaction de la veille** (`docs/01_veille_technologique.md`) : tableau comparatif sur 6 critères (qualité, biais, coût temps, reproductibilité, sécurité, maintenabilité), décision de conserver Tukey/Z-score en référence et d'ajouter Isolation Forest, avec LOF implémenté à titre comparatif plutôt qu'écarté sans preuve.
-4. **Implémentation** (`notebook.ipynb`, étape 6) : le choix a été vérifié empiriquement dans le notebook lui-même (pas seulement affirmé dans la veille) : Isolation Forest et LOF détectent chacun 31 anomalies (calibrées sur la même proportion que Tukey), mais seules 7 sont communes aux trois méthodes, 28 sont contextuelles (détectées uniquement par une méthode multivariée). Ce résultat confirme la limite du contrôle univarié identifiée en amont.
-5. **Vérification d'exécution** : le notebook complet (121 cellules) a été exécuté de bout en bout via `nbclient` après ajout des nouvelles cellules, pour confirmer l'absence d'erreur avant de considérer l'étape terminée.
+Au cadrage, il m'a proposé 4 axes possibles (anomalies, qualité des données, visualisation, prise en main d'outil) et argumenté en faveur des anomalies, en prolongement direct de l'étape 4.2 existante. J'ai validé avant tout code.
 
-**Ce qui a été gardé** : Isolation Forest en complément principal, LOF en comparaison documentée, Tukey/Z-score conservé comme référence simple.
-**Ce qui a été écarté** : les 3 autres axes proposés en cadrage (qualité des données, visualisation, formation) n'ont pas été retenus pour cette itération, faute de lien aussi direct avec un traitement déjà présent dans le notebook.
+Pour la comparaison Isolation Forest / LOF, il s'est appuyé sur la documentation officielle scikit-learn (`Novelty and Outlier Detection`, `Comparing anomaly detection algorithms`) plutôt que d'affirmer sans sourcer.
+Résultat dans `docs/01_veille_technologique.md` : tableau sur 6 critères, décision de garder Tukey/Z-score, ajouter Isolation Forest, implémenter LOF en comparaison plutôt que l'écarter sans preuve.
 
-**Note sur le niveau de traçabilité** : la copie exacte de la conversation du 17 juillet n'a pas été conservée. Le prompt ci-dessous est une reformulation a posteriori de la demande initiale, pas une capture verbatim des échanges. Présenté comme tel, il reste un résumé fidèle de ce qui a été demandé, vérifiable point par point dans les livrables produits.
+Vérification empirique dans le notebook (étape 6) : Isolation Forest et LOF détectent chacun 31 anomalies, mais seules 7 sont communes aux trois méthodes. Les 28 restantes sont contextuelles, détectées uniquement par le multivarié, ce qui confirme la limite du contrôle univarié.
+J'ai fait exécuter le notebook complet (121 cellules) de bout en bout via `nbclient` avant de considérer l'étape terminée.
+
+**Gardé** : Isolation Forest en complément principal, LOF en comparaison documentée, Tukey/Z-score en référence.
+**Écarté** : les 3 autres axes du cadrage, faute de lien direct avec un traitement déjà présent dans le notebook.
+
+**Sur le prompt** : je n'ai pas gardé la conversation exacte du 17 juillet. Ce qui suit est une reformulation a posteriori, pas une capture verbatim, mais un résumé fidèle vérifiable dans les livrables.
 
 **Prompt de départ** :
 
@@ -31,34 +33,29 @@ Ce projet a été mené avec Claude Code comme assistant IA, sur les étapes sui
 
 ## Justifications techniques
 
-- **Variables retenues** (`price`, `total_sales`, `taux_marge`) : choisies parce qu'elles sont déjà calculées dans le notebook à ce stade (pas de nouvelle feature engineering ajoutée hors périmètre) et parce qu'elles couvrent les trois angles métier pertinents pour une anomalie de pricing (prix, volume, rentabilité).
-- **Paramètre `contamination`** aligné sur la proportion d'anomalies déjà détectée par Tukey (`proportion_outliers / 100`) plutôt qu'une valeur arbitraire : permet une comparaison à nombre d'anomalies comparable entre méthodes, condition nécessaire pour interpréter le taux de recouvrement.
-- **`n_neighbors=20`** pour LOF : valeur par défaut de scikit-learn, non retunée faute de justification métier pour un seuil différent (limite explicitée ci-dessous plutôt que réglée arbitrairement).
-- **Standardisation (`StandardScaler`)** appliquée avant détection : nécessaire pour LOF (méthode basée sur des distances, sensible à l'échelle des variables), appliquée aux deux méthodes par cohérence de comparaison.
+`price`, `total_sales` et `taux_marge` sont déjà calculées à ce stade du notebook et couvrent les trois angles métier d'une anomalie de pricing : prix, volume, rentabilité.
+`contamination` est aligné sur la proportion déjà détectée par Tukey plutôt que fixé arbitrairement, pour que les trois méthodes renvoient un nombre comparable d'anomalies, condition nécessaire pour que le recouvrement veuille dire quelque chose.
+Pour LOF, `n_neighbors=20` reste la valeur par défaut de scikit-learn, faute de justification métier pour un autre seuil.
+Une standardisation (`StandardScaler`) est appliquée avant détection, nécessaire pour LOF (méthode basée sur des distances) et étendue à Isolation Forest par cohérence.
 
 ## Limites et biais
 
-- Le paramètre `contamination` est calibré sur le seuil Tukey existant, pas appris ; changer sa valeur change directement le nombre d'anomalies retournées par les deux méthodes ML.
-- LOF, en mode détection d'outliers (`novelty=False`), n'expose pas de méthode `predict()` réutilisable sur de nouveaux produits sans repasser en mode `novelty=True` (limite de maintenabilité documentée dans la veille).
-- Le résultat dépend du choix des trois variables retenues : ajouter ou retirer une variable (ex. `stock_quantity`) changerait la notion même d'anomalie détectée. Cette sensibilité n'a pas été testée dans cette itération.
-- Aucune vérité terrain (label "anomalie confirmée") n'existe sur ce dataset : le recouvrement entre méthodes est un indicateur de cohérence, pas une mesure de précision au sens strict.
+`contamination` est calibré sur Tukey, pas appris : le faire varier change le nombre d'anomalies renvoyées par les deux méthodes ML.
+En mode `novelty=False`, LOF n'expose pas de `predict()` réutilisable sur de nouveaux produits.
+Le résultat dépend du choix des trois variables retenues : ajouter `stock_quantity` changerait la notion même d'anomalie, sensibilité non testée dans cette itération.
+Aucune vérité terrain n'existe sur ce dataset : le recouvrement entre méthodes est un indicateur de cohérence, pas une mesure de précision au sens strict.
 
 ## Reproductibilité
 
-- **Environnement** : `uv`, Python 3.12.13, dépendances pinnées dans `uv.lock` (`scikit-learn==1.9.0`, `pandas==3.0.3`, `numpy==2.5.1`, `openpyxl==3.1.5`, `matplotlib==3.11.0`, `seaborn==0.13.2`, `plotly==6.9.0`).
-- **Seeds** : `random_state=42` fixé pour `IsolationForest` (résultat identique à chaque exécution). LOF est déterministe (aucun aléa) à `n_neighbors` fixé.
-- **Exécution** : `uv run jupyter execute --inplace notebook.ipynb` depuis la racine du projet (les fichiers `erp.xlsx`, `web.xlsx`, `liaison.xlsx` doivent être présents à la racine, chemins relatifs utilisés par le notebook d'origine).
-- **Structure du dépôt** : voir `docs/01_veille_technologique.md` pour le détail de l'arborescence.
+`uv`, Python 3.12.13, dépendances pinnées dans `uv.lock` (`scikit-learn==1.9.0`, `pandas==3.0.3`, `numpy==2.5.1`, `openpyxl==3.1.5`, `matplotlib==3.11.0`, `seaborn==0.13.2`, `plotly==6.9.0`).
+`random_state=42` pour l'Isolation Forest, LOF déterministe à `n_neighbors` fixé.
+Pour rejouer : `uv run jupyter execute --inplace notebook.ipynb` avec `erp.xlsx`, `web.xlsx`, `liaison.xlsx` présents à la racine.
 
 ## Synthèse recruteur / client
 
-**Contexte** : le notebook d'audit de données Bottleneck (P6) détectait les prix aberrants du catalogue vins avec un contrôle univarié (Z-score, IQR). Cette itération teste si une approche multivariée (Isolation Forest, Local Outlier Factor) apporte une détection plus fine, en s'appuyant sur une veille technologique sourcée plutôt qu'une intuition.
+Le notebook P6 détectait les prix aberrants avec un contrôle univarié. Cette itération teste si Isolation Forest et LOF apportent une détection plus fine, sur la base d'une veille sourcée plutôt qu'une intuition.
 
-**Résultat** : sur 711 produits, 31 anomalies sont détectées par chaque méthode (comparaison calibrée à nombre égal). Seules 7 sont communes aux trois approches : 28 anomalies contextuelles (incohérence prix/ventes/marge) échappent au contrôle univarié existant. La démarche confirme empiriquement, dans le notebook lui-même, la limite identifiée en amont dans la veille.
+Sur 711 produits, chaque méthode détecte 31 anomalies à nombre comparable ; seules 7 sont communes aux trois, 28 anomalies contextuelles échappent au contrôle univarié.
+`data_clean/audit_vins_final_anomalies.xlsx` donne à l'équipe pricing un outil de tri priorisé plutôt qu'une liste plate de seuils dépassés.
 
-**Impact** : le fichier `data_clean/audit_vins_final_anomalies.xlsx` fournit à l'équipe pricing un outil de tri priorisé (accord des trois méthodes = priorité haute) plutôt qu'une liste plate de seuils dépassés.
-
-**Prochaines pistes** :
-- Tester la sensibilité du résultat à l'ajout d'autres variables (ex. `stock_quantity`).
-- Construire une vérité terrain (échantillon d'anomalies confirmées manuellement) pour mesurer une vraie précision/rappel plutôt qu'un simple recouvrement entre méthodes.
-- Basculer LOF en mode `novelty=True` si un usage récurrent sur de nouveaux produits est confirmé par l'équipe pricing.
+Prochaines pistes : tester la sensibilité à d'autres variables (`stock_quantity`), construire une vérité terrain pour mesurer une vraie précision/rappel, basculer LOF en `novelty=True` si un usage récurrent se confirme.
