@@ -1,46 +1,42 @@
 # Veille technologique : détection des anomalies de prix
 
-## Besoin de veille
+## Le point de départ
 
-Le notebook P6 détecte les outliers de prix (`notebook.ipynb`, étape 4.2) avec deux méthodes statistiques univariées : Z-score (seuil > 3) et intervalle interquartile de Tukey (seuil = Q3 + 1,5 × IQR), toutes deux appliquées à la seule variable `price`.
+Le notebook P6 détecte les prix aberrants du catalogue vins avec deux méthodes statistiques univariées : le Z-score (seuil > 3) et l'intervalle interquartile de Tukey (Q3 + 1,5 × IQR), toutes deux appliquées à la seule variable `price` (étape 4.2).
 
-Limite identifiée : une détection univariée ne peut pas repérer une anomalie contextuelle (un prix normal associé à une quantité vendue ou une marge incohérente, par exemple). Le besoin est de vérifier si des méthodes multivariées apportent une détection plus fine sans sacrifier l'interprétabilité ni la reproductibilité attendues dans un contexte métier (audit vins, décisions de pricing).
+Ces méthodes ont une limite structurelle : elles ne voient qu'une dimension à la fois.
+Un prix peut être parfaitement normal en lui-même et pourtant incohérent une fois mis en regard du volume vendu ou de la marge dégagée.
+C'est une anomalie contextuelle, et un contrôle univarié ne peut simplement pas la voir.
+La veille répond à une question concrète : une méthode multivariée détecterait-elle mieux ce qui compte pour un audit pricing, sans sacrifier la lisibilité ni la reproductibilité ?
 
-## Panel de solutions comparées
+## Les options considérées
 
-| Solution | Type | Statut dans le notebook |
-|---|---|---|
-| Z-score / IQR (Tukey) | Statistique, univarié | Existant (étape 4.2) |
-| Isolation Forest | Machine learning, multivarié | Candidat |
-| Local Outlier Factor (LOF) | Machine learning, multivarié, basé densité | Candidat |
+Le Z-score et l'IQR restent le point de comparaison puisqu'ils sont déjà en place.
+Deux méthodes multivariées de machine learning sont retenues comme candidates : l'Isolation Forest et le Local Outlier Factor (LOF), toutes deux disponibles nativement dans scikit-learn.
 
-## Sources
+Sources consultées : la documentation officielle de scikit-learn sur la [détection d'anomalies et de nouveautés](https://scikit-learn.org/stable/modules/outlier_detection.html), pour les mécanismes et hypothèses de chaque méthode, et sa page de [comparaison empirique des algorithmes](https://scikit-learn.org/stable/auto_examples/miscellaneous/plot_anomaly_comparison.html) sur des jeux de données synthétiques à densités variables.
 
-- [scikit-learn, Novelty and Outlier Detection](https://scikit-learn.org/stable/modules/outlier_detection.html) : documentation officielle (mécanismes, hypothèses, limites de chaque méthode).
-- [scikit-learn, Comparing anomaly detection algorithms](https://scikit-learn.org/stable/auto_examples/miscellaneous/plot_anomaly_comparison.html) : comparaison empirique sur jeux de données synthétiques à densités variables.
+## Comparaison
 
-## Critères de comparaison
+Six critères guident l'arbitrage : qualité de détection, biais et robustesse, coût de calcul, reproductibilité, sécurité et conformité, maintenabilité.
 
-Qualité de détection, biais/robustesse, coût temps (implémentation + calcul), reproductibilité, sécurité/conformité, maintenabilité.
-
-## Tableau comparatif
-
-| Critère | Z-score / IQR (existant) | Isolation Forest | Local Outlier Factor |
+| Critère | Z-score / IQR | Isolation Forest | LOF |
 |---|---|---|---|
-| **Qualité de détection** | Univarié : ignore les anomalies contextuelles (prix cohérent isolément mais incohérent avec marge/ventes) | Multivarié, robuste sur données à densité uniforme ; moins nuancé si les groupes de produits ont des densités très différentes | Multivarié, meilleur que Isolation Forest quand les groupes de produits ont des densités différentes (ex. catégories de vins avec des distributions de prix propres) |
-| **Biais / robustesse** | Sensible à la distribution : Z-score suppose une normalité approximative, absente ici pour une distribution de prix asymétrique (cf. étape 4.1) | Pas d'hypothèse sur la distribution des données ; performant en haute dimension | Pas d'hypothèse de distribution globale, mais sensible au choix de `n_neighbors` (k) |
-| **Coût temps** | Très faible : calcul direct sur une série | Faible à modéré : entraînement d'une forêt, complexité quasi linéaire, `random_state` pour la reproductibilité | Plus coûteux : calcul de k plus proches voisins pour chaque point (complexité proche du quadratique sur gros volumes) |
-| **Reproductibilité** | Déterministe (aucun aléa) | Reproductible via `random_state` fixé | Déterministe à `n_neighbors` fixé (pas d'aléa dans l'algorithme lui-même) |
-| **Sécurité / conformité** | Aucune donnée personnelle en jeu (prix produit) ; pas d'enjeu RGPD | Idem | Idem |
-| **Maintenabilité** | Formule simple, lisible par tout analyste métier sans bagage ML | Nécessite `scikit-learn`, une dépendance supplémentaire, mais API `fit_predict` puis `predict()` sur nouvelles données | Nécessite `scikit-learn` ; en mode détection d'outliers (`novelty=False`), pas de méthode `predict()` sur de nouvelles données (seulement `fit_predict()` sur le jeu d'entraînement), donc peu adapté à un usage en production sur de nouveaux produits sans passer en mode `novelty=True` |
+| Qualité de détection | Univarié : aveugle aux anomalies contextuelles | Multivarié, robuste sur densités uniformes | Multivarié, meilleur sur groupes à densités hétérogènes |
+| Biais / robustesse | Suppose une distribution proche de la normale, absente ici (prix asymétriques) | Aucune hypothèse de distribution, performant en haute dimension | Aucune hypothèse globale, sensible au choix de `n_neighbors` |
+| Coût de calcul | Négligeable | Faible, quasi linéaire | Plus coûteux, proche du quadratique sur gros volumes |
+| Reproductibilité | Déterministe | Reproductible via `random_state` | Déterministe à `n_neighbors` fixé |
+| Sécurité / conformité | Aucune donnée personnelle en jeu | Idem | Idem |
+| Maintenabilité | Formule simple, lisible sans bagage ML | `predict()` réutilisable sur de nouveaux produits | Pas de `predict()` en mode détection (`novelty=False`), recalcul nécessaire |
 
 ## Décision
 
-**Conserver le Z-score/IQR comme référence de premier niveau (simple, transparent, déjà en place) et ajouter Isolation Forest en complément multivarié**, appliqué sur `price` + `total_sales` (+ `taux_marge` si pertinent), pour capter les anomalies contextuelles que l'approche univariée manque.
+Le Z-score/IQR reste la référence de premier niveau : simple, transparent, déjà en place.
+L'Isolation Forest vient en complément multivarié, appliqué sur `price`, `total_sales` et `taux_marge`, pour capter ce que l'approche univariée manque.
 
-Isolation Forest est retenu plutôt que LOF pour trois raisons :
-- le jeu de données (catalogue de vins) n'a pas de raison a priori de présenter des groupes à densités très hétérogènes qui justifieraient l'avantage spécifique de LOF ;
-- Isolation Forest supporte nativement `predict()` sur de nouveaux produits, ce qui rend la méthode réutilisable si le catalogue évolue (contrainte de maintenabilité jugée prioritaire pour un usage métier récurrent) ;
-- le coût de calcul est plus faible, pertinent si le catalogue grossit.
+Trois raisons ont fait pencher la balance en faveur de l'Isolation Forest plutôt que du LOF.
+Le catalogue de vins n'a pas de raison a priori de présenter des groupes à densités très hétérogènes, l'avantage propre au LOF ne s'applique donc pas vraiment ici.
+L'Isolation Forest expose nativement une méthode `predict()` sur de nouveaux produits, un atout si le catalogue évolue.
+Son coût de calcul, quasi linéaire, reste aussi préférable si le catalogue grossit.
 
-LOF reste documenté comme alternative et sera implémenté à titre de comparaison dans le notebook (étape 6), pour objectiver l'écart de détection plutôt que de l'affirmer sans preuve.
+Le LOF n'est pas écarté pour autant : il est implémenté dans le notebook (étape 6) à titre de comparaison, pour objectiver l'écart de détection plutôt que l'affirmer sans preuve.

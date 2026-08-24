@@ -154,6 +154,18 @@ Dépendances ajoutées au projet (`pyproject.toml`/`uv.lock`) : `python-pptx`, `
 
 **Non committé** : `build_pptx.py`, `figures/`, le `.pptx` généré, `pyproject.toml`/`uv.lock` mis à jour.
 
+## Ajout du 24/08 — Modernisation visuelle du deck
+
+À la demande de l'utilisateur ("plus moderne"), raffinement visuel de `build_pptx.py` sans toucher à la charte obligatoire (palette, police, dimensions, mise en page) : coins arrondis + ombre légère sur KPI boxes et cards, icônes circulaires (chip flottante sur KPI, bullet sur cards) remplaçant les barres plates, accents géométriques semi-transparents sur page de garde et séparateurs de section, tableau comparatif (slide 5) sans grille dure (style "No Style, No Grid" + filet bleu sous l'en-tête).
+
+Vérifié : `ruff check`/`ruff format` propres, régénération du `.pptx` sans erreur (10 slides), XML re-parsé sans erreur par python-pptx et `lxml` (bonne formation + ordre des éléments conforme au schéma OOXML pour les bordures de cellule et l'effet d'ombre). Pas de rendu visuel possible sur cette machine (LibreOffice/`soffice` absent) — à valider à l'ouverture par l'utilisateur.
+
+**Non committé** : `build_pptx.py`, le `.pptx` régénéré.
+
+**Correctif du 24/08 (suite)** : l'utilisateur a signalé un texte mal aligné dans les carrés gris (KPI boxes / cards). Cause racine identifiée : positionnement par fractions de hauteur codées en dur (ne s'adapte pas à des hauteurs de boîte variables selon les slides) + marges internes par défaut de python-pptx (0,1"/0,05") jamais mises à zéro, qui s'additionnaient au padding calculé à la main. Corrigé : chaque boîte utilise désormais un seul cadre de texte (au lieu de plusieurs textbox positionnées séparément), marges internes mises à zéro, ancrage vertical centré via l'attribut XML `anchor="ctr"` (`_v_center()`), titre et description empilés dans un seul texte pour supprimer tout risque de collision si le titre passe sur deux lignes. Même traitement appliqué aux cellules du tableau comparatif (anchor centré). Vérifié : gate ruff propre, régénération sans erreur, XML valide et re-parsable. Rendu visuel toujours non vérifiable sur cette machine (pas de LibreOffice).
+
+**Correctif du 24/08 (suite 2)** : l'utilisateur a jugé le tableau de la slide 5 daté et les cercles décoratifs ajoutés inutiles/non professionnels. Retiré tous les `_circle()` (chip KPI, bullet card, fonds page de garde et séparateurs de section) ainsi que les helpers `_circle`/`_set_alpha` devenus morts. KPI boxes et cards repassent à un style minimal (carte arrondie + ombre, sans accent décoratif superflu). Tableau comparatif reconstruit sans tableau natif pptx (source du rendu "ancien" : grille PowerPoint par défaut) : bandeau d'en-tête BLUE_DARK arrondi séparé, carte corps blanche arrondie avec ombre, lignes de séparation fines insérées entre les rangées (pas de grille complète), tout construit à partir des primitives `_rect`/`_textbox` déjà utilisées ailleurs dans le deck pour la cohérence visuelle. Vérifié : gate ruff propre, régénération sans erreur (10 slides), XML valide et re-parsable.
+
 **Points à anticiper en Q&A** (déjà documentés, pas mis sur slide faute de place) :
 - Liste des indicateurs de qualité de la consigne : jamais localisée (cf. `.claude/CLAUDE.md`).
 - Traçabilité du prompt : reconstitué a posteriori le 30/07, validé par l'utilisateur, à présenter comme tel.

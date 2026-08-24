@@ -6,6 +6,7 @@ from pptx.util import Cm, Pt
 from pptx.dml.color import RGBColor
 from pptx.oxml.ns import qn
 from pptx.enum.text import PP_ALIGN
+from pptx.enum.shapes import MSO_SHAPE
 
 # ── Palette ───────────────────────────────────────────────────────────────
 BLUE_DARK = RGBColor(0x1A, 0x52, 0x76)
@@ -17,6 +18,7 @@ GREEN = RGBColor(0x1E, 0x8A, 0x44)
 RED = RGBColor(0xC0, 0x39, 0x2B)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 DARK = RGBColor(0x1C, 0x1C, 0x1C)
+DIVIDER = RGBColor(0xE4, 0xE4, 0xE6)
 FONT = "Aptos Display"
 
 # ── Dimensions ────────────────────────────────────────────────────────────
@@ -38,6 +40,7 @@ BEFORE_LIS = 0.8
 AFTER_LIS = 1.0
 
 BAND_H = 2.0
+CORNER_ADJ = 0.06
 
 
 # ── Primitives ────────────────────────────────────────────────────────────
@@ -54,12 +57,37 @@ def _no_border(shape):
     etree.SubElement(ln, qn("a:noFill"))
 
 
-def _rect(slide, left, top, width, height, fill_color):
-    shape = slide.shapes.add_shape(1, Cm(left), Cm(top), Cm(width), Cm(height))
+def _shadow(shape):
+    sp = shape._element
+    spPr = sp.find(qn("p:spPr"))
+    effect_lst = etree.SubElement(spPr, qn("a:effectLst"))
+    outer_shdw = etree.SubElement(effect_lst, qn("a:outerShdw"))
+    outer_shdw.set("blurRad", "90000")
+    outer_shdw.set("dist", "38000")
+    outer_shdw.set("dir", "2700000")
+    outer_shdw.set("rotWithShape", "0")
+    clr = etree.SubElement(outer_shdw, qn("a:srgbClr"))
+    clr.set("val", "1A1A1A")
+    alpha = etree.SubElement(clr, qn("a:alpha"))
+    alpha.set("val", "32000")
+
+
+def _rect(slide, left, top, width, height, fill_color, rounded=False, shadow=False):
+    shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE
+    shape = slide.shapes.add_shape(shape_type, Cm(left), Cm(top), Cm(width), Cm(height))
+    if rounded:
+        shape.adjustments[0] = CORNER_ADJ
     shape.fill.solid()
     shape.fill.fore_color.rgb = fill_color
     _no_border(shape)
+    if shadow:
+        _shadow(shape)
     return shape
+
+
+def _v_center(text_frame):
+    body_pr = text_frame._txBody.find(qn("a:bodyPr"))
+    body_pr.set("anchor", "ctr")
 
 
 def _set_run(run, text, size, bold, color):
@@ -81,10 +109,14 @@ def _textbox(
     bold=False,
     color=DARK,
     align=PP_ALIGN.LEFT,
+    v_center=False,
 ):
     txb = slide.shapes.add_textbox(Cm(left), Cm(top), Cm(width), Cm(height))
     tf = txb.text_frame
     tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    if v_center:
+        _v_center(tf)
     p = tf.paragraphs[0]
     p.alignment = align
     _set_run(p.add_run(), text, size, bold, color)
@@ -144,52 +176,44 @@ def _add_title(slide, text):
 
 
 def add_kpi_box(slide, value, label, left, top, width, height, value_color=BLUE_MED):
-    _rect(slide, left, top, width, height, GRAY_BG)
-    _rect(slide, left, top, width, 0.22, value_color)
+    _rect(slide, left, top, width, height, GRAY_BG, rounded=True, shadow=True)
     pad = 0.4
-    _textbox(
-        slide,
-        value,
-        left + pad,
-        top + height * 0.15,
-        width - 2 * pad,
-        height * 0.5,
-        size=40,
-        bold=True,
-        color=value_color,
-        align=PP_ALIGN.CENTER,
+    txb = slide.shapes.add_textbox(
+        Cm(left + pad),
+        Cm(top + pad),
+        Cm(width - 2 * pad),
+        Cm(height - 2 * pad),
     )
-    _textbox(
-        slide,
-        label,
-        left + pad,
-        top + height * 0.65,
-        width - 2 * pad,
-        height * 0.32,
-        size=13,
-        color=GRAY_TEXT,
-        align=PP_ALIGN.CENTER,
-    )
+    tf = txb.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    _v_center(tf)
+    p_val = tf.paragraphs[0]
+    p_val.alignment = PP_ALIGN.CENTER
+    _set_run(p_val.add_run(), value, 40, True, value_color)
+    p_lbl = tf.add_paragraph()
+    p_lbl.alignment = PP_ALIGN.CENTER
+    p_lbl.space_before = Pt(6)
+    _set_run(p_lbl.add_run(), label, 13, False, GRAY_TEXT)
 
 
 def add_card(slide, title, desc, left, top, width, height):
-    _rect(slide, left, top, width, height, GRAY_BG)
-    _rect(slide, left, top, 0.35, height, BLUE_DARK)
+    _rect(slide, left, top, width, height, GRAY_BG, rounded=True, shadow=True)
     pad = 0.6
     txb = slide.shapes.add_textbox(
-        Cm(left + pad), Cm(top + 0.35), Cm(width - 2 * pad), Cm(1.2)
+        Cm(left + pad),
+        Cm(top + pad),
+        Cm(width - 2 * pad),
+        Cm(height - 2 * pad),
     )
-    _set_run(txb.text_frame.paragraphs[0].add_run(), title, 16, True, BLUE_DARK)
-    _textbox(
-        slide,
-        desc,
-        left + pad,
-        top + 1.55,
-        width - 2 * pad,
-        height - 1.9,
-        size=15,
-        color=DARK,
-    )
+    tf = txb.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    p_title = tf.paragraphs[0]
+    _set_run(p_title.add_run(), title, 16, True, BLUE_DARK)
+    p_title.space_after = Pt(10)
+    p_desc = tf.add_paragraph()
+    _set_run(p_desc.add_run(), desc, 15, False, DARK)
 
 
 def add_section_divider(prs, title, subtitle, page_num):
@@ -319,42 +343,69 @@ def content_slide(prs, n, title, image=None, kpis=None):
     return slide
 
 
-def table_slide(prs, n, title, headers, rows, col_weights=None, row_bg_colors=None):
+def table_slide(prs, n, title, headers, rows, col_weights=None):
     slide = _blank(prs)
     ct, ch = _add_title(slide, title)
-    full_w = CONTENT_W
-    table_h = SLIDE_H - 1.0 - ct
-    gframe = slide.shapes.add_table(
-        len(rows) + 1, len(headers), Cm(MARGIN), Cm(ct), Cm(full_w), Cm(table_h)
-    )
-    table = gframe.table
-
     if col_weights is None:
         col_weights = [1 / len(headers)] * len(headers)
-    col_w = [int(Cm(full_w) * w) for w in col_weights]
-    for j, w in enumerate(col_w[: len(headers)]):
-        table.columns[j].width = w
+    col_left = [MARGIN]
+    for w in col_weights:
+        col_left.append(col_left[-1] + w * CONTENT_W)
 
+    head_h = 1.3
+    gap = 0.3
+    body_top = ct + head_h + gap
+    body_h = SLIDE_H - 1.0 - body_top
+    row_h = body_h / len(rows)
+
+    _rect(slide, MARGIN, ct, CONTENT_W, head_h, BLUE_DARK, rounded=True, shadow=True)
     for j, h in enumerate(headers):
-        cell = table.cell(0, j)
-        cell.fill.solid()
-        cell.fill.fore_color.rgb = BLUE_DARK
-        cell.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
-        run = cell.text_frame.paragraphs[0].add_run()
-        _set_run(run, h, 12, True, WHITE)
+        col_w = col_weights[j] * CONTENT_W
+        align = PP_ALIGN.LEFT if j == 0 else PP_ALIGN.CENTER
+        pad = 0.6 if j == 0 else 0.3
+        _textbox(
+            slide,
+            h,
+            col_left[j] + pad,
+            ct,
+            col_w - 2 * pad,
+            head_h,
+            size=13,
+            bold=True,
+            color=WHITE,
+            align=align,
+            v_center=True,
+        )
 
-    for i, row in enumerate(rows, start=1):
+    _rect(slide, MARGIN, body_top, CONTENT_W, body_h, WHITE, rounded=True, shadow=True)
+    for i, row in enumerate(rows):
+        row_top = body_top + i * row_h
+        if i > 0:
+            _rect(
+                slide,
+                MARGIN + 0.6,
+                row_top,
+                CONTENT_W - 1.2,
+                0.02,
+                DIVIDER,
+            )
         for j, val in enumerate(row):
-            cell = table.cell(i, j)
-            cell.fill.solid()
-            if row_bg_colors is not None and row_bg_colors[i - 1] is not None:
-                cell.fill.fore_color.rgb = row_bg_colors[i - 1]
-            else:
-                cell.fill.fore_color.rgb = WHITE if i % 2 else GRAY_BG
+            col_w = col_weights[j] * CONTENT_W
             align = PP_ALIGN.LEFT if j == 0 else PP_ALIGN.CENTER
-            cell.text_frame.paragraphs[0].alignment = align
-            run = cell.text_frame.paragraphs[0].add_run()
-            _set_run(run, str(val), 12, False, DARK)
+            pad = 0.6 if j == 0 else 0.3
+            _textbox(
+                slide,
+                str(val),
+                col_left[j] + pad,
+                row_top,
+                col_w - 2 * pad,
+                row_h,
+                size=13,
+                bold=(j == 0),
+                color=BLUE_DARK if j == 0 else DARK,
+                align=align,
+                v_center=True,
+            )
 
     _add_page_number(slide, n)
     return slide
