@@ -1,18 +1,18 @@
 # Veille technologique : détection des anomalies de prix
 
-## Le point de départ
+> **À retenir** : le contrôle univarié (Z-score/IQR) est aveugle aux anomalies contextuelles (prix normal isolément, incohérent avec ventes ou marge). Décision : garder Tukey/Z-score en référence, ajouter Isolation Forest, implémenter LOF en comparaison.
 
-Dans le notebook P6, je détecte les prix aberrants avec deux méthodes univariées : Z-score (seuil > 3) et intervalle interquartile de Tukey (Q3 + 1,5 × IQR), appliquées à la seule variable `price` (étape 4.2).
+## Point de départ
 
-Le problème : elles ne regardent qu'une dimension.
-Un prix peut être normal en lui-même et pourtant incohérent avec le volume vendu ou la marge dégagée, une anomalie contextuelle qu'un contrôle univarié ne peut pas voir.
-D'où la question de cette veille : une méthode multivariée détecterait-elle mieux ce qui compte pour un audit pricing, sans perdre en lisibilité ni en reproductibilité ?
+- P6 détecte les prix aberrants avec deux méthodes univariées : Z-score (seuil > 3) et IQR de Tukey (Q3 + 1,5 × IQR), sur la seule variable `price` (étape 4.2).
+- Limite : un prix peut être normal en lui-même et pourtant incohérent avec le volume vendu ou la marge dégagée. Un contrôle univarié ne voit pas ce type d'anomalie contextuelle.
+- Question de la veille : une méthode multivariée détecterait-elle mieux ce qui compte pour un audit pricing, sans perdre en lisibilité ni en reproductibilité ?
 
-## Les options considérées
+## Options considérées
 
-Je garde le Z-score/IQR comme point de comparaison, déjà en place, et je retiens deux candidats multivariés disponibles nativement dans scikit-learn : Isolation Forest et Local Outlier Factor (LOF).
-
-Sources : la documentation officielle scikit-learn sur la [détection d'anomalies](https://scikit-learn.org/stable/modules/outlier_detection.html) pour les mécanismes de chaque méthode, et sa [comparaison empirique des algorithmes](https://scikit-learn.org/stable/auto_examples/miscellaneous/plot_anomaly_comparison.html) sur données synthétiques à densités variables.
+- Z-score/IQR : conservé comme point de comparaison, déjà en place.
+- Isolation Forest et Local Outlier Factor (LOF) : deux candidats multivariés natifs scikit-learn.
+- Sources : documentation officielle scikit-learn sur la [détection d'anomalies](https://scikit-learn.org/stable/modules/outlier_detection.html) et sa [comparaison empirique des algorithmes](https://scikit-learn.org/stable/auto_examples/miscellaneous/plot_anomaly_comparison.html) sur données synthétiques à densités variables.
 
 ## Comparaison
 
@@ -29,8 +29,12 @@ Six critères : qualité de détection, biais/robustesse, coût de calcul, repro
 
 ## Décision
 
-Je garde le Z-score/IQR comme référence de premier niveau et j'ajoute l'Isolation Forest en complément multivarié, appliqué sur `price`, `total_sales` et `taux_marge`.
+**Garder** Z-score/IQR en référence de premier niveau, **ajouter** Isolation Forest en complément multivarié sur `price`, `total_sales` et `taux_marge`.
 
-Trois raisons m'ont fait préférer l'Isolation Forest au LOF : le catalogue n'a pas de groupes à densités très hétérogènes a priori, donc l'avantage propre au LOF ne joue pas vraiment ici ; l'Isolation Forest expose un `predict()` réutilisable sur de nouveaux produits, utile si le catalogue évolue ; et son coût de calcul, quasi linéaire, reste préférable si le catalogue grossit.
+Pourquoi Isolation Forest plutôt que LOF :
 
-Je n'écarte pas le LOF pour autant : je l'implémente dans le notebook (étape 6) à titre de comparaison, pour objectiver l'écart plutôt que l'affirmer sans preuve.
+- Pas de groupes à densités très hétérogènes dans le catalogue a priori, donc l'avantage propre au LOF ne joue pas vraiment ici.
+- Isolation Forest expose un `predict()` réutilisable sur de nouveaux produits, utile si le catalogue évolue.
+- Coût de calcul quasi linéaire, préférable si le catalogue grossit.
+
+LOF n'est pas écarté pour autant : implémenté dans le notebook (étape 6) à titre de comparaison, pour objectiver l'écart plutôt que l'affirmer sans preuve.

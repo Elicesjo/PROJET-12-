@@ -1,5 +1,7 @@
 # Gestion de projet : détection d'anomalies de prix
 
+> **À retenir** : 5 lots, tous terminés. Pas de deadline externe : séquencement par dépendance logique (cadrage → implémentation → pilotage → documentation → portfolio).
+
 ## Découpage en lots
 
 | Lot | Contenu | Statut |
@@ -23,16 +25,18 @@
 | T7 | Enrichissement narratif des 9 pages projet | L | Aucune | Sections Données et Limites/prochaines pistes ajoutées sur chaque page |
 | T8 | Ajout de PROJET-13 comme 10ᵉ preuve | S | T1-T5 | Nouvelle page projet créée, cohérente avec le format existant |
 
-S = quelques cellules (< 1h), M = section complète avec vérification (1 à 3h), L = travail réparti sur plusieurs unités (> 3h).
+S = quelques cellules (< 1h) · M = section complète avec vérification (1 à 3h) · L = travail réparti sur plusieurs unités (> 3h)
 
 ## Planning et jalons
 
-Pas de deadline externe, donc séquencement par dépendance logique : cadrage validé avant tout code, implémentation technique validée, livrables de pilotage (cahier des charges, gestion de projet), documentation finale, puis valorisation portfolio (dépendante de la fin de la partie technique pour T6 et T8).
+- Pas de deadline externe → séquencement par dépendance logique.
+- Ordre : cadrage validé avant tout code → implémentation technique validée → livrables de pilotage (cahier des charges, gestion de projet) → documentation finale → valorisation portfolio (dépendante de la fin de la partie technique pour T6 et T8).
 
 ## Points de contrôle
 
-Validation avant chaque changement de portée : axe technique confirmé avant implémentation, cible du portfolio confirmée avant découpage de la partie 2.
-Chaque lot est relu avant de passer au suivant. Versioning entièrement de mon côté (`git`), aucun commit automatique.
+- Validation avant chaque changement de portée : axe technique confirmé avant implémentation, cible du portfolio confirmée avant découpage de la partie 2.
+- Chaque lot est relu avant de passer au suivant.
+- Versioning entièrement côté utilisateur (`git`), aucun commit automatique.
 
 ## Registre des risques
 
